@@ -1,0 +1,12 @@
+{
+  "title": "Jornal TorqInk",
+  "description": "Baixa a edição mais recente do jornal para a tela de bloqueio.",
+  "events": {
+    "sleep.enter": {
+      "download": {
+        "url": "https://lucastorquato.github.io/TorqInk/jornal.bmp",
+        "dest": "/sleep.bmp"
+      }
+    }
+  }
+}

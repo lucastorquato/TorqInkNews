@@ -1,0 +1,21 @@
+{
+  "titulo": "TorqInk",
+  "lema": "O jornal do seu bolso",
+  "fuso": "America/Sao_Paulo",
+  "edicoes": [0, 9, 12, 15, 18, 21],
+  "tela": { "largura": 528, "altura": 792 },
+  "tipografia": {
+    "titulo": "fonts/UnifrakturMaguntia-Book.ttf",
+    "manchete": "fonts/PT_Serif-Web-Bold.ttf",
+    "texto": "fonts/PT_Serif-Web-Regular.ttf",
+    "detalhe": "fonts/PT_Serif-Web-Italic.ttf"
+  },
+  "itens_por_fonte": 3,
+  "horas_maximas": 24,
+  "fontes": [
+    { "nome": "g1", "url": "https://g1.globo.com/rss/g1/", "resumo": false },
+    { "nome": "Folha", "url": "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml" },
+    { "nome": "BBC Brasil", "url": "https://feeds.bbci.co.uk/portuguese/rss.xml" },
+    { "nome": "Agência Brasil", "url": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml" }
+  ]
+}
