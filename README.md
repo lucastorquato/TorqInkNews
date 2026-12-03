@@ -1,6 +1,6 @@
-# TorqInk
+# TorqInkNews
 
-Jornal personalizado para a tela de bloqueio do Xteink X3 com o firmware
+Jornal TorqInk, personalizado para a tela de bloqueio do Xteink X3 com o firmware
 [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader).
 
 Seis edições por dia (0h, 9h, 12h, 15h, 18h e 21h, horário de Brasília). Cada

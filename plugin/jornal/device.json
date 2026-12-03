@@ -4,7 +4,7 @@
   "events": {
     "sleep.enter": {
       "download": {
-        "url": "https://lucastorquato.github.io/TorqInk/jornal.bmp",
+        "url": "https://lucastorquato.github.io/TorqInkNews/jornal.bmp",
         "dest": "/sleep.bmp"
       }
     }
