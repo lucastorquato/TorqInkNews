@@ -8,13 +8,29 @@ uma é gerada pelo GitHub Actions 20 minutos antes e publicada no GitHub Pages
 como um BMP de 2 bits em 528×792, o formato nativo da tela. O aparelho baixa
 a edição pelo plugin `plugin/jornal` sempre que vai dormir.
 
+Cada notícia da capa tem um número. No aparelho, **Home → Plugins →
+TorqInkNews** lista as mesmas notícias numeradas: selecionar uma mostra o
+resumo e o link, e **Fetch** baixa o livro da edição (EPUB com capa,
+sumário e um capítulo por notícia, cada um com o QR code da matéria).
+
+## O que é publicado
+
+| Arquivo | Uso |
+|---|---|
+| `jornal.bmp` | Capa para a tela de bloqueio (baixada ao dormir) |
+| `jornal.png` | Prévia da capa, também usada como capa do livro |
+| `jornal.epub` | Livro da edição |
+| `catalogo.json` | Lista de notícias que o plugin mostra no aparelho |
+| `noticias/N.html` | Página de detalhes de cada notícia |
+| `edicao.json` | Dados da edição e situação de cada fonte |
+
 ## Estrutura
 
 | Caminho | O que é |
 |---|---|
-| `config.json` | Título, horários, fontes de notícia (RSS) e tipografia |
+| `config.json` | Título, endereço de publicação, horários, fontes de notícia (RSS) e tipografia |
 | `fonts/` | Arquivos de fonte usados no jornal |
-| `jornal/` | Gerador em Python (busca RSS, diagrama, grava BMP) |
+| `jornal/` | Gerador em Python (busca RSS, diagrama a capa, grava BMP, EPUB e catálogo) |
 | `plugin/jornal/` | Plugin do CrossPoint: copie para `/plugins/jornal/` no cartão SD |
 | `.github/workflows/jornal.yml` | Agenda e publicação no Pages |
 

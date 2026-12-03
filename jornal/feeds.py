@@ -23,6 +23,7 @@ class Noticia:
     titulo: str
     resumo: str
     publicada: datetime | None
+    link: str = ""
 
 
 @dataclass
@@ -56,7 +57,7 @@ def _data(entrada) -> datetime | None:
 def _ler_feed(corpo: bytes):
     """RSS ou Atom."""
     for entrada in feedparser.parse(corpo).entries:
-        yield entrada.get("title", ""), entrada.get("summary", ""), _data(entrada)
+        yield entrada.get("title", ""), entrada.get("summary", ""), _data(entrada), entrada.get("link", "")
 
 
 def _ler_sitemap(corpo: bytes):
@@ -73,7 +74,7 @@ def _ler_sitemap(corpo: bytes):
         publicada = None
         if quando:
             publicada = datetime.fromisoformat(quando.replace("Z", "+00:00")).astimezone(timezone.utc)
-        yield titulo, "", publicada
+        yield titulo, "", publicada, (url.findtext("s:loc", default="", namespaces=ns) or "").strip()
 
 
 def _baixar(url: str) -> bytes:
@@ -109,7 +110,7 @@ def buscar_fonte(nome: str, url: str, limite: int, horas_maximas: int, agora: da
 
     corte = agora - timedelta(hours=horas_maximas)
     noticias = []
-    for titulo, resumo, publicada in entradas:
+    for titulo, resumo, publicada, link in entradas:
         titulo = _limpar(titulo)
         if not titulo or (publicada and publicada < corte):
             continue
@@ -118,7 +119,7 @@ def buscar_fonte(nome: str, url: str, limite: int, horas_maximas: int, agora: da
         resumo = _limpar(resumo) if usar_resumo else ""
         if resumo.lower().startswith(titulo.lower()):
             resumo = resumo[len(titulo):].lstrip(" .:-–—")
-        noticias.append(Noticia(titulo, resumo, publicada))
+        noticias.append(Noticia(titulo, resumo, publicada, link.strip()))
 
     sem_data = datetime.min.replace(tzinfo=timezone.utc)
     noticias.sort(key=lambda n: n.publicada or sem_data, reverse=True)

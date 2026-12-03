@@ -64,6 +64,16 @@ NOTA = Estilo(titulo=15, titulo_linhas=3, resumo=12, resumo_linhas=2, espaco_dep
 META = 11  # fonte · horário
 CABECALHO_SECAO = 24
 TITULO_MAX = 56  # o nome do jornal encolhe até caber na largura
+RECUO = 24  # espaço do número da notícia, à esquerda do texto
+
+
+@dataclass
+class Numerada:
+    """Notícia que saiu na capa, com o número que o leitor usa para achá-la."""
+
+    numero: int
+    fonte: str
+    noticia: Noticia
 
 
 class Diagramador:
@@ -74,6 +84,7 @@ class Diagramador:
         self.fontes = fontes
         self.fuso = fuso
         self.util = self.larg - 2 * MARGEM
+        self.texto = self.util - RECUO  # largura do texto ao lado do número
 
     # ---- medidas -------------------------------------------------------
 
@@ -81,10 +92,10 @@ class Diagramador:
         return round(tamanho * 1.22)
 
     def _linhas_noticia(self, n: Noticia, estilo: Estilo, com_resumo: bool):
-        titulo = quebrar(n.titulo, self.fontes("manchete", estilo.titulo), self.util, estilo.titulo_linhas)
+        titulo = quebrar(n.titulo, self.fontes("manchete", estilo.titulo), self.texto, estilo.titulo_linhas)
         resumo = []
         if com_resumo and n.resumo:
-            resumo = quebrar(n.resumo, self.fontes("texto", estilo.resumo), self.util, estilo.resumo_linhas)
+            resumo = quebrar(n.resumo, self.fontes("texto", estilo.resumo), self.texto, estilo.resumo_linhas)
         return titulo, resumo
 
     def altura_noticia(self, n: Noticia, estilo: Estilo, com_resumo: bool) -> int:
@@ -99,25 +110,39 @@ class Diagramador:
     # ---- desenho -------------------------------------------------------
 
     def desenhar_noticia(self, d: ImageDraw.ImageDraw, y: int, n: Noticia, estilo: Estilo,
-                         com_resumo: bool, fonte_nome: str | None = None) -> int:
+                         com_resumo: bool, numero: int, fonte_nome: str | None = None) -> int:
         titulo, resumo = self._linhas_noticia(n, estilo, com_resumo)
         f_titulo = self.fontes("manchete", estilo.titulo)
+        self.desenhar_numero(d, y, numero, estilo.titulo)
+        x = MARGEM + RECUO
         for linha in titulo:
-            d.text((MARGEM, y), linha, font=f_titulo, fill=PRETO)
+            d.text((x, y), linha, font=f_titulo, fill=PRETO)
             y += self._altura_linha("manchete", estilo.titulo)
         if resumo:
             y += 3
             f_resumo = self.fontes("texto", estilo.resumo)
             for linha in resumo:
-                d.text((MARGEM, y), linha, font=f_resumo, fill=PRETO)
+                d.text((x, y), linha, font=f_resumo, fill=PRETO)
                 y += self._altura_linha("texto", estilo.resumo)
         if n.publicada:
             y += 1
             hora = n.publicada.astimezone(self.fuso).strftime("%H:%M")
             meta = f"{fonte_nome} · {hora}" if fonte_nome else hora
-            d.text((MARGEM, y), meta, font=self.fontes("detalhe", META), fill=ESCURO)
+            d.text((x, y), meta, font=self.fontes("detalhe", META), fill=ESCURO)
             y += self._altura_linha("detalhe", META)
         return y + estilo.espaco_depois
+
+    def desenhar_numero(self, d: ImageDraw.ImageDraw, y: int, numero: int, tamanho_titulo: int) -> None:
+        """Selo preto com o número, alinhado à primeira linha do título."""
+        f = self.fontes("manchete", 11 if numero < 10 else 10)
+        lado = 17
+        topo = y + max(0, (self._altura_linha("manchete", tamanho_titulo) - lado) // 2)
+        d.rounded_rectangle([MARGEM, topo, MARGEM + lado, topo + lado], radius=3, fill=PRETO)
+        rotulo = str(numero)
+        caixa = d.textbbox((0, 0), rotulo, font=f)
+        tx = MARGEM + (lado + 1 - (caixa[2] - caixa[0])) / 2 - caixa[0]
+        ty = topo + (lado + 1 - (caixa[3] - caixa[1])) / 2 - caixa[1]
+        d.text((tx, ty), rotulo, font=f, fill=BRANCO)
 
     def desenhar_secao(self, d: ImageDraw.ImageDraw, y: int, nome: str) -> int:
         f = self.fontes("manchete", 11)
@@ -169,7 +194,7 @@ class Diagramador:
     # ---- edição --------------------------------------------------------
 
     def diagramar(self, secoes: list[Secao], edicao: datetime, gerado: datetime,
-                  proxima: datetime) -> Image.Image:
+                  proxima: datetime) -> tuple[Image.Image, list[Numerada]]:
         img = Image.new("L", (self.larg, self.alt), BRANCO)
         d = ImageDraw.Draw(img)
         topo = self.cabecalho(d, edicao)
@@ -209,11 +234,13 @@ class Diagramador:
                     if altura_total() > disponivel:
                         resumos[id(n)] = False
 
-        y = self.desenhar_noticia(d, topo, manchete, MANCHETE, True, manchete_secao.nome)
+        numeradas = [Numerada(1, manchete_secao.nome, manchete)]
+        y = self.desenhar_noticia(d, topo, manchete, MANCHETE, True, 1, manchete_secao.nome)
         for nome, ns in resto:
             y = self.desenhar_secao(d, y, nome)
             for n in ns:
-                y = self.desenhar_noticia(d, y, n, NOTA, resumos[id(n)])
+                numeradas.append(Numerada(len(numeradas) + 1, nome, n))
+                y = self.desenhar_noticia(d, y, n, NOTA, resumos[id(n)], numeradas[-1].numero)
 
         self.rodape(d, gerado, proxima, falhas)
-        return img
+        return img, numeradas

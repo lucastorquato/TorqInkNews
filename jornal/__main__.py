@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from .bmp import quantizar, salvar_bmp_2bits
 from .edicao import data_por_extenso, edicao_mais_proxima, nome_edicao, proxima_edicao
 from .feeds import buscar_fonte
+from .publicacao import ARQUIVO_LIVRO, gravar_catalogo, gravar_livro
 from .render import Diagramador, Fontes
 
 
@@ -39,11 +40,16 @@ def main() -> int:
         print("Nenhuma fonte trouxe notícias; mantendo a edição anterior.", file=sys.stderr)
         return 1
 
-    img = Diagramador(config, Fontes(config["tipografia"]), fuso).diagramar(secoes, edicao, agora, proxima)
+    img, numeradas = Diagramador(config, Fontes(config["tipografia"]), fuso).diagramar(secoes, edicao, agora, proxima)
 
     os.makedirs(opcoes.saida, exist_ok=True)
     salvar_bmp_2bits(img, os.path.join(opcoes.saida, "jornal.bmp"))
-    quantizar(img).save(os.path.join(opcoes.saida, "jornal.png"), optimize=True)
+    capa = os.path.join(opcoes.saida, "jornal.png")
+    quantizar(img).save(capa, optimize=True)
+    with open(capa, "rb") as f:
+        capa_png = f.read()
+    gravar_livro(os.path.join(opcoes.saida, ARQUIVO_LIVRO), config, edicao, numeradas, capa_png, fuso)
+    gravar_catalogo(opcoes.saida, config, edicao, numeradas, fuso)
 
     meta = {
         "edicao": edicao.isoformat(),
@@ -52,6 +58,7 @@ def main() -> int:
         "gerado_em": agora.isoformat(timespec="seconds"),
         "proxima": proxima.isoformat(),
         "fontes": {s.nome: {"noticias": len(s.noticias), "erro": s.erro} for s in secoes},
+        "na_capa": len(numeradas),
     }
     with open(os.path.join(opcoes.saida, "edicao.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
@@ -72,7 +79,7 @@ figure{{margin:24px}} img{{display:block;width:528px;max-width:92vw;box-shadow:0
 figcaption{{margin-top:12px;text-align:center;color:#333}} a{{color:#333}}
 </style></head><body><figure>
 <img src="jornal.png" alt="{titulo}, {nome} de {data}">
-<figcaption>{nome} de {data} · <a href="jornal.bmp">jornal.bmp</a> · <a href="edicao.json">edicao.json</a></figcaption>
+<figcaption>{nome} de {data} · <a href="jornal.epub">livro (EPUB)</a> · <a href="jornal.bmp">jornal.bmp</a> · <a href="catalogo.json">catalogo.json</a></figcaption>
 </figure></body></html>
 """
 

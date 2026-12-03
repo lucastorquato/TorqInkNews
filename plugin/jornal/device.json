@@ -1,6 +1,26 @@
 {
   "title": "TorqInkNews",
-  "description": "Baixa a edição mais recente do jornal para a tela de bloqueio.",
+  "description": "Notícias da edição atual; a capa vai para a tela de bloqueio.",
+  "browse": {
+    "format": "json",
+    "url": "https://lucastorquato.github.io/TorqInkNews/catalogo.json",
+    "items": "items",
+    "fields": {
+      "title": "title",
+      "author": "author",
+      "id": "id",
+      "url": "url",
+      "description": "description",
+      "details_url": "details.url",
+      "details_format": "details.format"
+    },
+    "page_size": 8
+  },
+  "download": {
+    "url": "{url}",
+    "dest_dir": "/TorqInkNews",
+    "filename": "TorqInkNews.epub"
+  },
   "events": {
     "sleep.enter": {
       "download": {
