@@ -1,5 +1,5 @@
 {
-  "title": "Jornal TorqInk",
+  "title": "TorqInkNews",
   "description": "Baixa a edição mais recente do jornal para a tela de bloqueio.",
   "events": {
     "sleep.enter": {

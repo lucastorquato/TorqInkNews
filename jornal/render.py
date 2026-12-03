@@ -59,9 +59,11 @@ class Estilo:
     espaco_depois: int
 
 
-MANCHETE = Estilo(titulo=27, titulo_linhas=4, resumo=15, resumo_linhas=3, espaco_depois=14)
-NOTA = Estilo(titulo=17, titulo_linhas=3, resumo=14, resumo_linhas=2, espaco_depois=10)
-CABECALHO_SECAO = 30
+MANCHETE = Estilo(titulo=22, titulo_linhas=3, resumo=13, resumo_linhas=3, espaco_depois=10)
+NOTA = Estilo(titulo=15, titulo_linhas=3, resumo=12, resumo_linhas=2, espaco_depois=7)
+META = 11  # fonte · horário
+CABECALHO_SECAO = 24
+TITULO_MAX = 56  # o nome do jornal encolhe até caber na largura
 
 
 class Diagramador:
@@ -91,7 +93,7 @@ class Diagramador:
         if resumo:
             h += 3 + len(resumo) * self._altura_linha("texto", estilo.resumo)
         if n.publicada:
-            h += 2 + self._altura_linha("detalhe", 12)
+            h += 1 + self._altura_linha("detalhe", META)
         return h + estilo.espaco_depois
 
     # ---- desenho -------------------------------------------------------
@@ -110,54 +112,57 @@ class Diagramador:
                 d.text((MARGEM, y), linha, font=f_resumo, fill=PRETO)
                 y += self._altura_linha("texto", estilo.resumo)
         if n.publicada:
-            y += 2
+            y += 1
             hora = n.publicada.astimezone(self.fuso).strftime("%H:%M")
             meta = f"{fonte_nome} · {hora}" if fonte_nome else hora
-            d.text((MARGEM, y), meta, font=self.fontes("detalhe", 12), fill=ESCURO)
-            y += self._altura_linha("detalhe", 12)
+            d.text((MARGEM, y), meta, font=self.fontes("detalhe", META), fill=ESCURO)
+            y += self._altura_linha("detalhe", META)
         return y + estilo.espaco_depois
 
     def desenhar_secao(self, d: ImageDraw.ImageDraw, y: int, nome: str) -> int:
-        f = self.fontes("manchete", 12)
+        f = self.fontes("manchete", 11)
         rotulo = " ".join(nome.upper())
-        d.text((MARGEM, y + 6), rotulo, font=f, fill=PRETO)
+        d.text((MARGEM, y + 4), rotulo, font=f, fill=PRETO)
         x = MARGEM + f.getlength(rotulo) + 10
-        d.line([(x, y + 14), (self.larg - MARGEM, y + 14)], fill=PRETO, width=1)
+        d.line([(x, y + 11), (self.larg - MARGEM, y + 11)], fill=PRETO, width=1)
         return y + CABECALHO_SECAO
 
     def cabecalho(self, d: ImageDraw.ImageDraw, edicao: datetime) -> int:
         y = 12
-        f_meta = self.fontes("detalhe", 13)
+        f_meta = self.fontes("detalhe", 12)
         data = data_por_extenso(edicao)
         d.text((MARGEM, y), data[0].upper() + data[1:], font=f_meta, fill=PRETO)
         rotulo = nome_edicao(edicao)
         d.text((self.larg - MARGEM - f_meta.getlength(rotulo), y), rotulo, font=f_meta, fill=PRETO)
-        y += 22
+        y += 20
         d.line([(MARGEM, y), (self.larg - MARGEM, y)], fill=PRETO, width=1)
 
-        f_titulo = self.fontes("titulo", 70)
         titulo = self.config["titulo"]
+        tamanho = TITULO_MAX
+        while tamanho > 20 and self.fontes("titulo", tamanho).getlength(titulo) > self.util:
+            tamanho -= 2
+        f_titulo = self.fontes("titulo", tamanho)
         caixa = d.textbbox((0, 0), titulo, font=f_titulo)
         x = (self.larg - (caixa[2] - caixa[0])) // 2 - caixa[0]
-        d.text((x, y + 8 - caixa[1]), titulo, font=f_titulo, fill=PRETO)
-        y += 8 + (caixa[3] - caixa[1]) + 8
+        d.text((x, y + 6 - caixa[1]), titulo, font=f_titulo, fill=PRETO)
+        y += 6 + (caixa[3] - caixa[1]) + 6
 
         lema = self.config.get("lema")
         if lema:
-            f_lema = self.fontes("detalhe", 13)
+            f_lema = self.fontes("detalhe", 12)
             d.text(((self.larg - f_lema.getlength(lema)) // 2, y), lema, font=f_lema, fill=ESCURO)
-            y += 20
+            y += 18
         d.line([(MARGEM, y), (self.larg - MARGEM, y)], fill=PRETO, width=3)
         d.line([(MARGEM, y + 5), (self.larg - MARGEM, y + 5)], fill=PRETO, width=1)
-        return y + 16
+        return y + 14
 
     def rodape(self, d: ImageDraw.ImageDraw, gerado: datetime, proxima: datetime, falhas: list[str]) -> None:
-        f = self.fontes("detalhe", 12)
+        f = self.fontes("detalhe", META)
         prox = "meia-noite" if proxima.hour == 0 else f"{proxima.hour}h"
         texto = f"Atualizado às {gerado.strftime('%H:%M')} · próxima edição: {prox}"
         if falhas:
             texto += " · fora do ar: " + ", ".join(falhas)
-        y = self.alt - 26
+        y = self.alt - 22
         d.line([(MARGEM, y - 6), (self.larg - MARGEM, y - 6)], fill=PRETO, width=1)
         d.text(((self.larg - f.getlength(texto)) // 2, y), texto, font=f, fill=ESCURO)
 
@@ -168,7 +173,7 @@ class Diagramador:
         img = Image.new("L", (self.larg, self.alt), BRANCO)
         d = ImageDraw.Draw(img)
         topo = self.cabecalho(d, edicao)
-        limite = self.alt - 40
+        limite = self.alt - 34
 
         com_noticias = [s for s in secoes if s.noticias]
         falhas = [s.nome for s in secoes if s.erro]
