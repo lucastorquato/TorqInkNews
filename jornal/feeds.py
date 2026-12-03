@@ -94,8 +94,10 @@ def _baixar(url: str) -> bytes:
 
 
 def buscar_fonte(nome: str, url: str, limite: int, horas_maximas: int, agora: datetime,
-                 usar_resumo: bool = True) -> Secao:
+                 usar_resumo: bool = True, ignorar: list[str] | None = None) -> Secao:
+    """`ignorar`: trechos de título (sem diferenciar maiúsculas) que tiram a notícia da edição."""
     secao = Secao(nome)
+    ignorar = [trecho.casefold() for trecho in (ignorar or [])]
     try:
         corpo = _baixar(url)
         ler = _ler_sitemap if b"<urlset" in corpo[:1000] else _ler_feed
@@ -110,6 +112,8 @@ def buscar_fonte(nome: str, url: str, limite: int, horas_maximas: int, agora: da
     for titulo, resumo, publicada in entradas:
         titulo = _limpar(titulo)
         if not titulo or (publicada and publicada < corte):
+            continue
+        if any(trecho in titulo.casefold() for trecho in ignorar):
             continue
         resumo = _limpar(resumo) if usar_resumo else ""
         if resumo.lower().startswith(titulo.lower()):

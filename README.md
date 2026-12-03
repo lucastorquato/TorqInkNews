@@ -32,7 +32,10 @@ open site/jornal.png
 ## Personalizar
 
 - **Fontes de notícia:** edite `fontes` no `config.json`. Qualquer feed RSS ou
-  Atom serve. `"resumo": false` esconde o resumo de uma fonte.
+  Atom serve, assim como sitemaps de notícias do Google News.
+  `"resumo": false` esconde o resumo de uma fonte, e
+  `"ignorar": ["Publicidade Legal"]` tira da edição as notícias cujo título
+  contém algum desses trechos (sem diferenciar maiúsculas).
 - **Tipografia:** coloque os arquivos `.ttf`/`.otf` em `fonts/` e aponte os
   quatro papéis em `tipografia` (`titulo`, `manchete`, `texto`, `detalhe`).
   Atenção: este repositório é público, então só coloque aqui fontes cuja

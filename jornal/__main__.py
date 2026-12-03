@@ -32,7 +32,7 @@ def main() -> int:
     agora_utc = agora.astimezone(timezone.utc)
     secoes = [
         buscar_fonte(f["nome"], f["url"], config["itens_por_fonte"], config["horas_maximas"], agora_utc,
-                     f.get("resumo", True))
+                     f.get("resumo", True), f.get("ignorar"))
         for f in config["fontes"]
     ]
     if not any(s.noticias for s in secoes):

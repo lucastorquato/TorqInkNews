@@ -38,7 +38,8 @@
     },
     {
       "nome": "Diário do Nordeste",
-      "url": "https://diariodonordeste.verdesmares.com.br/cmlink/feed-7.4674196"
+      "url": "https://diariodonordeste.verdesmares.com.br/cmlink/feed-7.4674196",
+      "ignorar": ["Publicidade Legal"]
     },
     {
       "nome": "O Povo",
