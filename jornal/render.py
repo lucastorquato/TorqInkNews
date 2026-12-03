@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFont
@@ -172,7 +172,9 @@ class Diagramador:
 
         com_noticias = [s for s in secoes if s.noticias]
         falhas = [s.nome for s in secoes if s.erro]
-        manchete_secao = max(com_noticias, key=lambda s: s.noticias[0].publicada or edicao)
+        # A manchete é a notícia datada mais recente; feeds sem data (UOL) não disputam.
+        sem_data = datetime.min.replace(tzinfo=timezone.utc)
+        manchete_secao = max(com_noticias, key=lambda s: s.noticias[0].publicada or sem_data)
         manchete = manchete_secao.noticias[0]
         resto = [(s.nome, [n for n in s.noticias if n is not manchete]) for s in com_noticias]
         resto = [(nome, ns) for nome, ns in resto if ns]
