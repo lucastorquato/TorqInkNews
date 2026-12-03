@@ -1,8 +1,8 @@
 """O que acompanha a imagem da capa: o livro (EPUB) da edição, o catálogo que o
 plugin lista no aparelho e uma página de detalhes por notícia.
 
-No aparelho, Home > Plugins > TorqInkNews lista as notícias numeradas como na
-capa. Selecionar uma abre a página de detalhes; Fetch baixa o EPUB da edição.
+No aparelho, Home > Plugins > TorqInkNews lista as notícias na ordem da capa.
+Selecionar uma abre a página de detalhes; Fetch baixa o EPUB da edição.
 O download pelo catálogo limpa o cache do livro, por isso o EPUB pode ficar
 sempre no mesmo caminho (o download automático na hora de dormir não limpa).
 """
@@ -20,16 +20,16 @@ from zoneinfo import ZoneInfo
 import qrcode
 
 from .edicao import data_por_extenso, nome_edicao
-from .render import Numerada
+from .render import NaCapa
 
 ARQUIVO_LIVRO = "jornal.epub"
 
 
-def _hora(n: Numerada, fuso: ZoneInfo) -> str:
+def _hora(n: NaCapa, fuso: ZoneInfo) -> str:
     return n.noticia.publicada.astimezone(fuso).strftime("%H:%M") if n.noticia.publicada else ""
 
 
-def _assinatura(n: Numerada, fuso: ZoneInfo) -> str:
+def _assinatura(n: NaCapa, fuso: ZoneInfo) -> str:
     hora = _hora(n, fuso)
     return f"{n.fonte} · {hora}" if hora else n.fonte
 
@@ -65,9 +65,9 @@ ol.sumario li { margin-bottom: 0.5em; }
 """
 
 
-def _capitulo(n: Numerada, fuso: ZoneInfo) -> str:
+def _capitulo(n: NaCapa, fuso: ZoneInfo) -> str:
     partes = [
-        f"<h1>{n.numero}. {escape(n.noticia.titulo)}</h1>",
+        f"<h1>{escape(n.noticia.titulo)}</h1>",
         f'<p class="meta">{escape(_assinatura(n, fuso))}</p>',
     ]
     if n.noticia.resumo:
@@ -77,7 +77,7 @@ def _capitulo(n: Numerada, fuso: ZoneInfo) -> str:
     if n.noticia.link:
         partes += [
             '<div class="qr">',
-            f'<img src="qr{n.numero:02d}.png" alt="QR code da matéria completa"/>',
+            f'<img src="qr{n.ordem:02d}.png" alt="QR code da matéria completa"/>',
             "<p>Aponte a câmera do celular para ler a matéria completa.</p>",
             "</div>",
             f'<p class="link">{escape(n.noticia.link)}</p>',
@@ -85,7 +85,7 @@ def _capitulo(n: Numerada, fuso: ZoneInfo) -> str:
     return XHTML.format(titulo=escape(n.noticia.titulo), corpo="\n".join(partes))
 
 
-def gravar_livro(caminho: str, config: dict, edicao: datetime, numeradas: list[Numerada],
+def gravar_livro(caminho: str, config: dict, edicao: datetime, na_capa: list[NaCapa],
                  capa_png: bytes, fuso: ZoneInfo) -> None:
     titulo = f"{config['titulo']} · {nome_edicao(edicao)} · {edicao.strftime('%d/%m/%Y')}"
     identificador = f"urn:torqinknews:{edicao.strftime('%Y-%m-%dT%H')}"
@@ -96,24 +96,24 @@ def gravar_livro(caminho: str, config: dict, edicao: datetime, numeradas: list[N
         titulo="Capa",
         corpo=f'<div class="capa"><img src="capa.png" alt="Capa da {escape(nome_edicao(edicao))}"/></div>')))
     itens = "\n".join(
-        f'<li><a href="n{n.numero:02d}.xhtml">{escape(n.noticia.titulo)}</a> '
+        f'<li><a href="n{n.ordem:02d}.xhtml">{escape(n.noticia.titulo)}</a> '
         f'<i>({escape(_assinatura(n, fuso))})</i></li>'
-        for n in numeradas
+        for n in na_capa
     )
     arquivos.append(("sumario", "sumario.xhtml", XHTML.format(
         titulo="Sumário",
         corpo=f"<h1>{escape(config['titulo'])}</h1>\n"
               f'<p class="meta">{escape(data_por_extenso(edicao))}, {escape(nome_edicao(edicao))}</p>\n'
               f'<ol class="sumario">\n{itens}\n</ol>')))
-    for n in numeradas:
-        arquivos.append((f"n{n.numero:02d}", f"n{n.numero:02d}.xhtml", _capitulo(n, fuso)))
+    for n in na_capa:
+        arquivos.append((f"n{n.ordem:02d}", f"n{n.ordem:02d}.xhtml", _capitulo(n, fuso)))
 
     nav_itens = '<li><a href="sumario.xhtml">Sumário</a></li>\n' + "\n".join(
-        f'<li><a href="n{n.numero:02d}.xhtml">{n.numero}. {escape(n.noticia.titulo)}</a></li>' for n in numeradas
+        f'<li><a href="n{n.ordem:02d}.xhtml">{escape(n.noticia.titulo)}</a></li>' for n in na_capa
     )
     nav = XHTML.format(titulo="Sumário", corpo=f'<nav epub:type="toc" id="toc"><h1>Sumário</h1>\n<ol>\n{nav_itens}\n</ol></nav>')
 
-    pontos = [("sumario.xhtml", "Sumário")] + [(f"n{n.numero:02d}.xhtml", f"{n.numero}. {n.noticia.titulo}") for n in numeradas]
+    pontos = [("sumario.xhtml", "Sumário")] + [(f"n{n.ordem:02d}.xhtml", n.noticia.titulo) for n in na_capa]
     ncx = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">\n'
@@ -135,8 +135,8 @@ def gravar_livro(caminho: str, config: dict, edicao: datetime, numeradas: list[N
     ]
     manifesto += [f'<item id="{i}" href="{nome}" media-type="application/xhtml+xml"/>' for i, nome, _ in arquivos]
     manifesto += [
-        f'<item id="qr{n.numero:02d}" href="qr{n.numero:02d}.png" media-type="image/png"/>'
-        for n in numeradas if n.noticia.link
+        f'<item id="qr{n.ordem:02d}" href="qr{n.ordem:02d}.png" media-type="image/png"/>'
+        for n in na_capa if n.noticia.link
     ]
     opf = f"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="pt-BR">
@@ -174,19 +174,19 @@ def gravar_livro(caminho: str, config: dict, edicao: datetime, numeradas: list[N
         z.writestr("OEBPS/capa.png", capa_png)
         for _, nome, conteudo in arquivos:
             z.writestr(f"OEBPS/{nome}", conteudo, **deflate)
-        for n in numeradas:
+        for n in na_capa:
             if n.noticia.link:
-                z.writestr(f"OEBPS/qr{n.numero:02d}.png", _qr_png(n.noticia.link))
+                z.writestr(f"OEBPS/qr{n.ordem:02d}.png", _qr_png(n.noticia.link))
 
 
 # ---- catálogo e detalhes ---------------------------------------------------
 
-def _pagina_detalhe(n: Numerada, fuso: ZoneInfo) -> str:
+def _pagina_detalhe(n: NaCapa, fuso: ZoneInfo) -> str:
     partes = [
         "<!DOCTYPE html>",
         '<html lang="pt-BR"><head><meta charset="utf-8">',
         f"<title>{escape(n.noticia.titulo)}</title></head><body>",
-        f"<h1>{n.numero}. {escape(n.noticia.titulo)}</h1>",
+        f"<h1>{escape(n.noticia.titulo)}</h1>",
         f"<p><i>{escape(_assinatura(n, fuso))}</i></p>",
         f"<p>{escape(n.noticia.resumo)}</p>" if n.noticia.resumo else
         "<p><i>A fonte não envia resumo desta notícia.</i></p>",
@@ -198,7 +198,7 @@ def _pagina_detalhe(n: Numerada, fuso: ZoneInfo) -> str:
     return "\n".join(partes)
 
 
-def gravar_catalogo(saida: str, config: dict, edicao: datetime, numeradas: list[Numerada], fuso: ZoneInfo) -> None:
+def gravar_catalogo(saida: str, config: dict, edicao: datetime, na_capa: list[NaCapa], fuso: ZoneInfo) -> None:
     base = config["publicacao"]["url"].rstrip("/")
     livro = f"{base}/{ARQUIVO_LIVRO}"
     os.makedirs(os.path.join(saida, "noticias"), exist_ok=True)
@@ -206,21 +206,21 @@ def gravar_catalogo(saida: str, config: dict, edicao: datetime, numeradas: list[
     itens = [{
         "id": "edicao",
         "title": f"Edição completa ({nome_edicao(edicao)})",
-        "author": f"Livro com as {len(numeradas)} notícias",
+        "author": f"Livro com as {len(na_capa)} notícias",
         "description": "Baixa o livro da edição: capa, sumário e um capítulo por notícia, "
                        "com o QR code da matéria completa.",
         "url": livro,
     }]
-    for n in numeradas:
-        caminho = f"noticias/{n.numero}.html"
+    for n in na_capa:
+        caminho = f"noticias/{n.ordem}.html"
         with open(os.path.join(saida, caminho), "w", encoding="utf-8") as f:
             f.write(_pagina_detalhe(n, fuso))
         descricao = n.noticia.resumo or "A fonte não envia resumo desta notícia."
         if n.noticia.link:
             descricao += f"\n\nMatéria completa: {n.noticia.link}"
         itens.append({
-            "id": str(n.numero),
-            "title": f"{n.numero}. {n.noticia.titulo}",
+            "id": str(n.ordem),
+            "title": n.noticia.titulo,
             "author": _assinatura(n, fuso),
             "description": descricao,
             "url": livro,

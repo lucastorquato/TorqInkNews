@@ -8,10 +8,10 @@ uma é gerada pelo GitHub Actions 20 minutos antes e publicada no GitHub Pages
 como um BMP de 2 bits em 528×792, o formato nativo da tela. O aparelho baixa
 a edição pelo plugin `plugin/jornal` sempre que vai dormir.
 
-Cada notícia da capa tem um número. No aparelho, **Home → Plugins →
-TorqInkNews** lista as mesmas notícias numeradas: selecionar uma mostra o
-resumo e o link, e **Fetch** baixa o livro da edição (EPUB com capa,
-sumário e um capítulo por notícia, cada um com o QR code da matéria).
+No aparelho, **Home → Plugins → TorqInkNews** lista as notícias da capa, na
+mesma ordem: selecionar uma mostra o resumo e o link, e **Fetch** baixa o
+livro da edição (EPUB com capa, sumário e um capítulo por notícia, cada um
+com o QR code da matéria).
 
 ## O que é publicado
 

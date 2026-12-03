@@ -40,7 +40,7 @@ def main() -> int:
         print("Nenhuma fonte trouxe notícias; mantendo a edição anterior.", file=sys.stderr)
         return 1
 
-    img, numeradas = Diagramador(config, Fontes(config["tipografia"]), fuso).diagramar(secoes, edicao, agora, proxima)
+    img, na_capa = Diagramador(config, Fontes(config["tipografia"]), fuso).diagramar(secoes, edicao, agora, proxima)
 
     os.makedirs(opcoes.saida, exist_ok=True)
     salvar_bmp_2bits(img, os.path.join(opcoes.saida, "jornal.bmp"))
@@ -48,8 +48,8 @@ def main() -> int:
     quantizar(img).save(capa, optimize=True)
     with open(capa, "rb") as f:
         capa_png = f.read()
-    gravar_livro(os.path.join(opcoes.saida, ARQUIVO_LIVRO), config, edicao, numeradas, capa_png, fuso)
-    gravar_catalogo(opcoes.saida, config, edicao, numeradas, fuso)
+    gravar_livro(os.path.join(opcoes.saida, ARQUIVO_LIVRO), config, edicao, na_capa, capa_png, fuso)
+    gravar_catalogo(opcoes.saida, config, edicao, na_capa, fuso)
 
     meta = {
         "edicao": edicao.isoformat(),
@@ -58,7 +58,7 @@ def main() -> int:
         "gerado_em": agora.isoformat(timespec="seconds"),
         "proxima": proxima.isoformat(),
         "fontes": {s.nome: {"noticias": len(s.noticias), "erro": s.erro} for s in secoes},
-        "na_capa": len(numeradas),
+        "na_capa": len(na_capa),
     }
     with open(os.path.join(opcoes.saida, "edicao.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
